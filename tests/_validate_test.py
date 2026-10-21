@@ -14,6 +14,7 @@
 
 from absl.testing import absltest
 from absl.testing import parameterized
+import jax
 from jax_privacy import _validate
 
 
@@ -48,6 +49,26 @@ class InRangeTest(parameterized.TestCase):
   def test_validates_all_values(self):
     with self.assertRaisesRegex(ValueError, 'Expected y='):
       _validate.in_range(0, 1, x=0.5, y=1.5)
+
+  def test_jit(self):
+    _validate.jit(False)
+    with self.assertRaisesRegex(RuntimeError, 'within a jitted context'):
+      _validate.jit(True)
+    jax.jit(lambda: _validate.jit(True))()
+    with self.assertRaisesRegex(RuntimeError, 'outside a jitted context'):
+      jax.jit(lambda: _validate.jit(False))()
+
+  def test_mesh(self):
+    explicit = jax.make_mesh(
+        (1,), ('x',), axis_types=(jax.sharding.AxisType.Explicit,)
+    )
+    auto = jax.make_mesh((1,), ('x',), axis_types=(jax.sharding.AxisType.Auto,))
+    _validate.mesh(True, explicit)
+    _validate.mesh(False, auto)
+    with self.assertRaisesRegex(ValueError, 'AxisType.Explicit'):
+      _validate.mesh(True, auto)
+    with self.assertRaisesRegex(ValueError, 'AxisType.Auto'):
+      _validate.mesh(False, explicit)
 
 
 if __name__ == '__main__':
