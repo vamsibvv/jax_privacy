@@ -19,6 +19,7 @@
    :nosignatures:
 
    delta_calculation
+   histogram
    importance_sampling
    jax_sample_generation
    jax_scoring
